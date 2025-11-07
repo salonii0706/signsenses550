@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "public": true,
+  "routes": [
+    { "src": "/", "dest": "/homepage.html" },
+    { "src": "/(.*)", "dest": "/$1" }
+  ]
+}
