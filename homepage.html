@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SignSense - Sign Language Detection</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --accent: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #4bb543;
+            --error: #e63946;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Auth Container Styles */
+        .auth-container {
+            background: #fff8e1;
+            padding: 40px 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            width: 350px;
+            text-align: center;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .auth-container h2 {
+            margin-bottom: 24px;
+            color: #333333;
+        }
+
+        .auth-container input {
+            width: 100%;
+            padding: 10px 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 1rem;
+        }
+
+        .auth-container button {
+            width: 100%;
+            padding: 10px 12px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 6px;
+            background: #6a11cb;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .auth-container button:hover {
+            background: #2575fc;
+        }
+
+        .auth-switch {
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .auth-switch a {
+            color: var(--primary);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .error {
+            color: var(--error);
+            font-size: 0.9rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        /* Header Styles */
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .logo-icon {
+            font-size: 2.2rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            transition: color 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover {
+            color: var(--primary);
+        }
+
+        /* Section Styles */
+        section {
+            padding: 100px 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+            font-size: 2.5rem;
+            color: var(--secondary);
+        }
+
+        /* Home Section */
+        #home {
+            background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+            color: white;
+            text-align: center;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+        }
+
+        .hero-subtitle {
+            font-size: 1.3rem;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            margin: 10px;
+            display: inline-block;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            background: #3ab0d6;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        /* About Section */
+        #about {
+            background: white;
+        }
+
+        .about-content {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+        }
+
+        .about-text {
+            flex: 1;
+        }
+
+        .about-text h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: var(--secondary);
+        }
+
+        .about-text p {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .about-image {
+            flex: 1;
+            text-align: center;
+        }
+
+        .about-image img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Detection Section */
+        #detection {
+            background: linear-gradient(135deg, #f0f4ff 0%, #e6f0ff 100%);
+        }
+
+        .detection-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            height: 480px;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        #video, #canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .capture-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            border: 5px solid white;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .capture-btn:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            background: var(--primary);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-label:hover {
+            background: var(--secondary);
+        }
+
+        .result-section {
+            text-align: center;
+            padding: 20px;
+            background: rgba(67, 97, 238, 0.1);
+            border-radius: 10px;
+            margin-top: 20px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .result-section h3 {
+            margin-bottom: 15px;
+            color: var(--secondary);
+        }
+
+        .result {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--success);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        /* Features Section */
+        #features {
+            background: white;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s;
+            text-align: center;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        .feature-card h3 {
+            margin-bottom: 15px;
+            color: var(--secondary);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .footer-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+
+        .footer-link {
+            color: white;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-link:hover {
+            color: var(--accent);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-links {
+                gap: 15px;
+            }
+
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .about-content {
+                flex-direction: column;
+            }
+
+            .camera-container {
+                height: 400px;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        function App() {
+            const [loggedIn, setLoggedIn] = useState(sessionStorage.getItem('loggedIn') === 'true');
+            const [isSignUp, setIsSignUp] = useState(false);
+            const [currentSection, setCurrentSection] = useState('home');
+            const [stream, setStream] = useState(null);
+            const [capturedImage, setCapturedImage] = useState(null);
+            const [detectionResult, setDetectionResult] = useState('');
+            const [isDetecting, setIsDetecting] = useState(false);
+            
+            const videoRef = useRef(null);
+            const canvasRef = useRef(null);
+            const usernameRef = useRef(null);
+            const emailRef = useRef(null);
+            const passwordRef = useRef(null);
+            const confirmPasswordRef = useRef(null);
+            const errorMsgRef = useRef(null);
+
+            // Password validation regex
+            const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{6,}$/;
+
+            // Check if user data exists in localStorage
+            useEffect(() => {
+                const userData = localStorage.getItem('userData');
+                if (!userData) {
+                    setIsSignUp(true); // Show sign up first if no user exists
+                }
+            }, []);
+
+            // Sign up function
+            const handleSignUp = () => {
+                const username = usernameRef.current.value.trim();
+                const email = emailRef.current.value.trim();
+                const password = passwordRef.current.value.trim();
+                const confirmPassword = confirmPasswordRef.current.value.trim();
+
+                if (username === '' || email === '' || password === '' || confirmPassword === '') {
+                    errorMsgRef.current.innerText = 'Please fill in all fields.';
+                    errorMsgRef.current.style.display = 'block';
+                } else if (!isValidEmail(email)) {
+                    errorMsgRef.current.innerText = 'Please enter a valid email address.';
+                    errorMsgRef.current.style.display = 'block';
+                } else if (!passwordRegex.test(password)) {
+                    errorMsgRef.current.innerText = 'Password must be at least 6 characters, include 1 uppercase, 1 number, and 1 special character.';
+                    errorMsgRef.current.style.display = 'block';
+                } else if (password !== confirmPassword) {
+                    errorMsgRef.current.innerText = 'Passwords do not match.';
+                    errorMsgRef.current.style.display = 'block';
+                } else {
+                    errorMsgRef.current.style.display = 'none';
+                    
+                    // Store user data in localStorage
+                    const userData = {
+                        username,
+                        email,
+                        password
+                    };
+                    localStorage.setItem('userData', JSON.stringify(userData));
+                    
+                    // Show success message and switch to login
+                    alert('Account created successfully! Please log in.');
+                    setIsSignUp(false);
+                    clearAuthForm();
+                }
+            };
+
+            // Login function
+            const handleLogin = () => {
+                const username = usernameRef.current.value.trim();
+                const password = passwordRef.current.value.trim();
+
+                if (username === '' || password === '') {
+                    errorMsgRef.current.innerText = 'Please enter username and password.';
+                    errorMsgRef.current.style.display = 'block';
+                    return;
+                }
+
+                // Get stored user data
+                const storedUserData = localStorage.getItem('userData');
+                
+                if (!storedUserData) {
+                    errorMsgRef.current.innerText = 'No account found. Please sign up first.';
+                    errorMsgRef.current.style.display = 'block';
+                    return;
+                }
+
+                const userData = JSON.parse(storedUserData);
+
+                if (username === userData.username && password === userData.password) {
+                    errorMsgRef.current.style.display = 'none';
+                    sessionStorage.setItem('loggedIn', 'true');
+                    setLoggedIn(true);
+                } else {
+                    errorMsgRef.current.innerText = 'Invalid username or password.';
+                    errorMsgRef.current.style.display = 'block';
+                }
+            };
+
+            // Email validation function
+            const isValidEmail = (email) => {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return emailRegex.test(email);
+            };
+
+            // Clear auth form
+            const clearAuthForm = () => {
+                if (usernameRef.current) usernameRef.current.value = '';
+                if (emailRef.current) emailRef.current.value = '';
+                if (passwordRef.current) passwordRef.current.value = '';
+                if (confirmPasswordRef.current) confirmPasswordRef.current.value = '';
+                if (errorMsgRef.current) errorMsgRef.current.style.display = 'none';
+            };
+
+            // Switch between sign up and login
+            const toggleAuthMode = () => {
+                setIsSignUp(!isSignUp);
+                clearAuthForm();
+            };
+
+            // Logout function
+            const handleLogout = () => {
+                sessionStorage.removeItem('loggedIn');
+                setLoggedIn(false);
+                setCurrentSection('home');
+            };
+
+            // Scroll to section
+            const scrollToSection = (sectionId) => {
+                const element = document.getElementById(sectionId);
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                    setCurrentSection(sectionId);
+                }
+            };
+
+            // Initialize camera when detection section is active
+            useEffect(() => {
+                if (currentSection === 'detection' && !stream) {
+                    initializeCamera();
+                }
+                
+                return () => {
+                    if (stream) {
+                        stream.getTracks().forEach(track => track.stop());
+                    }
+                };
+            }, [currentSection]);
+
+            const initializeCamera = async () => {
+                try {
+                    const mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { width: 640, height: 480 } 
+                    });
+                    setStream(mediaStream);
+                    if (videoRef.current) {
+                        videoRef.current.srcObject = mediaStream;
+                    }
+                } catch (err) {
+                    console.error("Error accessing camera: ", err);
+                    alert("Could not access camera. Please check permissions.");
+                }
+            };
+
+            const detectViaApi = async (imageDataUrl) => {
+                setIsDetecting(true);
+                setDetectionResult('');
+                try {
+                    const response = await fetch('http://localhost:5050/api/detect', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ imageBase64: imageDataUrl })
+                    });
+                    const data = await response.json();
+                    if (data && data.result && data.result.label) {
+                        const pct = data.result.confidence ? Math.round(data.result.confidence * 100) : null;
+                        setDetectionResult(pct !== null ? `${data.result.label} (${pct}%)` : data.result.label);
+                    } else {
+                        setDetectionResult('No gesture detected');
+                    }
+                } catch (e) {
+                    console.error('Detection request failed:', e);
+                    alert('Detection failed. Ensure backend is running on http://localhost:5050');
+                } finally {
+                    setIsDetecting(false);
+                }
+            };
+
+            const captureImage = () => {
+                if (videoRef.current && canvasRef.current) {
+                    const video = videoRef.current;
+                    const canvas = canvasRef.current;
+                    const context = canvas.getContext('2d');
+                    
+                    // Draw current video frame to canvas
+                    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    
+                    // Convert canvas to data URL
+                    const imageDataUrl = canvas.toDataURL('image/png');
+                    setCapturedImage(imageDataUrl);
+                    // Send to backend
+                    detectViaApi(imageDataUrl);
+                }
+            };
+
+            const handleFileUpload = (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        setCapturedImage(e.target.result);
+                        // Send to backend
+                        detectViaApi(e.target.result);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const resetDetection = () => {
+                setCapturedImage(null);
+                setDetectionResult('');
+                if (stream) {
+                    initializeCamera();
+                }
+            };
+
+            // Auth page component
+            if (!loggedIn) {
+                return (
+                    <div style={{
+                        height: '100vh',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        background: 'linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url("https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80") no-repeat center center fixed',
+                        backgroundSize: 'cover'
+                    }}>
+                        <div className="auth-container">
+                            <h2>{isSignUp ? 'Sign Up for SignSense' : 'SignSense Login'}</h2>
+                            
+                            <input 
+                                type="text" 
+                                id="username" 
+                                placeholder="Username" 
+                                ref={usernameRef} 
+                            />
+                            
+                            {isSignUp && (
+                                <input 
+                                    type="email" 
+                                    id="email" 
+                                    placeholder="Email" 
+                                    ref={emailRef} 
+                                />
+                            )}
+                            
+                            <input 
+                                type="password" 
+                                id="password" 
+                                placeholder="Password" 
+                                ref={passwordRef} 
+                            />
+                            
+                            {isSignUp && (
+                                <input 
+                                    type="password" 
+                                    id="confirmPassword" 
+                                    placeholder="Confirm Password" 
+                                    ref={confirmPasswordRef} 
+                                />
+                            )}
+                            
+                            <div className="error" id="error-msg" ref={errorMsgRef}>
+                                Please enter all required information
+                            </div>
+                            
+                            <button id="auth-btn" onClick={isSignUp ? handleSignUp : handleLogin}>
+                                {isSignUp ? 'Sign Up' : 'Login'}
+                            </button>
+                            
+                            <div className="auth-switch">
+                                {isSignUp ? (
+                                    <p>Already have an account? <a onClick={toggleAuthMode}>Login here</a></p>
+                                ) : (
+                                    <p>Don't have an account? <a onClick={toggleAuthMode}>Sign up here</a></p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Main application
+            return (
+                <div>
+                    <header>
+                        <div className="container">
+                            <nav className="navbar">
+                                <div className="logo">
+                                    <span className="logo-icon">👐</span>
+                                    <span>SignSense</span>
+                                </div>
+                                <div className="nav-links">
+                                    <a className="nav-link" onClick={() => scrollToSection('home')}>Home</a>
+                                    <a className="nav-link" onClick={() => scrollToSection('about')}>About</a>
+                                    <a className="nav-link" onClick={() => scrollToSection('detection')}>Detection</a>
+                                    <a className="nav-link" onClick={() => scrollToSection('features')}>Features</a>
+                                    <a className="nav-link" onClick={handleLogout}>Logout</a>
+                                </div>
+                            </nav>
+                        </div>
+                    </header>
+
+                    <section id="home">
+                        <div className="container">
+                            <div className="hero-content">
+                                <h1 className="hero-title">Sign Language Detection Made Easy</h1>
+                                <p className="hero-subtitle">
+                                    SignSense uses advanced computer vision to detect and interpret 
+                                    American Sign Language (ASL) gestures in real-time.
+                                </p>
+                                <div>
+                                    <button className="btn" onClick={() => scrollToSection('detection')}>
+                                        Start Detection
+                                    </button>
+                                    <button className="btn btn-secondary" onClick={() => scrollToSection('about')}>
+                                        Learn More
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="about">
+                        <div className="container">
+                            <h2 className="section-title">About SignSense</h2>
+                            <div className="about-content">
+                                <div className="about-text">
+                                    <h2>Breaking Communication Barriers</h2>
+                                    <p>
+                                        SignSense is an innovative web application that leverages cutting-edge 
+                                        machine learning and computer vision technologies to interpret American 
+                                        Sign Language (ASL) gestures in real-time.
+                                    </p>
+                                    <p>
+                                        Our mission is to make communication more accessible between the hearing 
+                                        and deaf communities by providing an easy-to-use tool that can recognize 
+                                        and translate common sign language gestures.
+                                    </p>
+                                    <p>
+                                        Whether you're learning ASL, need quick translation, or want to integrate 
+                                        sign language detection into your applications, SignSense provides the 
+                                        technology to make it happen.
+                                    </p>
+                                    <button className="btn" onClick={() => scrollToSection('detection')}>
+                                        Try It Now
+                                    </button>
+                                </div>
+                                <div className="about-image">
+                                    <img src="https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" alt="Sign Language" />
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="detection">
+                        <div className="container">
+                            <h2 className="section-title">Sign Language Detection</h2>
+                            <div className="detection-content">
+                                <div className="card">
+                                    <h2 style={{textAlign: 'center', marginBottom: '20px', color: 'var(--secondary)'}}>Detect Sign Language Gestures</h2>
+                                    
+                                    <div className="detection-section">
+                                        {!capturedImage ? (
+                                            <>
+                                                <div className="camera-container">
+                                                    <video 
+                                                        ref={videoRef} 
+                                                        autoPlay 
+                                                        playsInline
+                                                        className={stream ? '' : 'hidden'}
+                                                    ></video>
+                                                    <canvas 
+                                                        ref={canvasRef} 
+                                                        width="640" 
+                                                        height="480" 
+                                                        className="hidden"
+                                                    ></canvas>
+                                                    {stream && (
+                                                        <button 
+                                                            className="capture-btn" 
+                                                            onClick={captureImage}
+                                                            title="Capture Image"
+                                                        ></button>
+                                                    )}
+                                                </div>
+                                                
+                                                <div className="upload-section">
+                                                    <p>Or upload an image</p>
+                                                    <input 
+                                                        type="file" 
+                                                        id="fileInput" 
+                                                        className="file-input" 
+                                                        accept="image/*" 
+                                                        onChange={handleFileUpload}
+                                                    />
+                                                    <label htmlFor="fileInput" className="file-label">
+                                                        <i className="fas fa-upload"></i> Choose File
+                                                    </label>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="camera-container">
+                                                    <img src={capturedImage} alt="Captured" style={{width: '100%', height: '100%', objectFit: 'contain', background: '#000'}} />
+                                                </div>
+                                                
+                                                <div className="result-section">
+                                                    <h3>Detection Result:</h3>
+                                                    {isDetecting ? (
+                                                        <p>Analyzing gesture...</p>
+                                                    ) : (
+                                                        <p className="result">{detectionResult}</p>
+                                                    )}
+                                                </div>
+                                                
+                                                <div className="action-buttons">
+                                                    <button className="btn" onClick={resetDetection}>
+                                                        Try Again
+                                                    </button>
+                                                    <button className="btn btn-secondary" onClick={() => scrollToSection('home')}>
+                                                        Back to Home
+                                                    </button>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="features">
+                        <div className="container">
+                            <h2 className="section-title">Key Features</h2>
+                            <div className="features-grid">
+                                <div className="feature-card">
+                                    <div className="feature-icon">
+                                        <i className="fas fa-camera"></i>
+                                    </div>
+                                    <h3>Real-time Detection</h3>
+                                    <p>Capture sign language gestures in real-time using your device's camera with instant analysis.</p>
+                                </div>
+                                <div className="feature-card">
+                                    <div className="feature-icon">
+                                        <i className="fas fa-upload"></i>
+                                    </div>
+                                    <h3>Image Upload</h3>
+                                    <p>Upload existing images containing sign language gestures for detection and analysis.</p>
+                                </div>
+                                <div className="feature-card">
+                                    <div className="feature-icon">
+                                        <i className="fas fa-language"></i>
+                                    </div>
+                                    <h3>Multiple Gestures</h3>
+                                    <p>Recognizes a wide variety of common ASL gestures including letters, numbers, and phrases.</p>
+                                </div>
+                                <div className="feature-card">
+                                    <div className="feature-icon">
+                                        <i className="fas fa-mobile-alt"></i>
+                                    </div>
+                                    <h3>Mobile Friendly</h3>
+                                    <p>Works seamlessly on all devices including smartphones, tablets, and desktop computers.</p>
+                                </div>
+                                <div className="feature-card">
+                                    <div className="feature-icon">
+                                        <i className="fas fa-bolt"></i>
+                                    </div>
+                                    <h3>Fast Processing</h3>
+                                    <p>Utilizes optimized algorithms for quick gesture recognition and response times.</p>
+                                </div>
+                                <div className="feature-card">
+                                    <div className="feature-icon">
+                                        <i className="fas fa-user-friends"></i>
+                                    </div>
+                                    <h3>Accessibility Focused</h3>
+                                    <p>Designed with accessibility in mind to bridge communication gaps for everyone.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <footer>
+                        <div className="container">
+                            <div className="footer-content">
+                                <div className="logo">
+                                    <span className="logo-icon">👐</span>
+                                    <span>SignSense</span>
+                                </div>
+                                <p>Making communication accessible for everyone</p>
+                                <div className="footer-links">
+                                    <a className="footer-link" onClick={() => scrollToSection('home')}>Home</a>
+                                    <a className="footer-link" onClick={() => scrollToSection('about')}>About</a>
+                                    <a className="footer-link" onClick={() => scrollToSection('detection')}>Detection</a>
+                                    <a className="footer-link" onClick={() => scrollToSection('features')}>Features</a>
+                                </div>
+                                <p>&copy; 2023 SignSense. All rights reserved.</p>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
